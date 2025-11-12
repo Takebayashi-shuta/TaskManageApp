@@ -1,0 +1,39 @@
+# docker-compose.yml
+
+# 'version' は古い属性ですが、削除してもOKです
+version: '3.8' 
+
+services:
+  # 1. Next.js アプリケーションサービス
+  web:
+    build: .
+    ports:
+      - "3000:3000" # Next.js アプリ用
+      - "5555:5555" # Prisma Studio 用
+    volumes:
+      - .:/app            # ホストPCのコードと同期
+      - /app/node_modules # node_modules はコンテナ管理にする
+    env_file:
+      - .env.local        # .env.local ファイルを読み込む
+    depends_on:
+      - db                # db サービスが起動してから web を起動
+    stdin_open: true
+    tty: true
+    # ⬇️ 起動コマンドを上書きし、毎回インストールと生成を実行 ⬇️
+    command: sh -c "npm install && npx prisma generate && npm run dev"
+
+  # 2. MySQL データベースサービス
+  db:
+    image: mysql:8.0
+    ports:
+      - "3306:3306" # ホストPCからDBに接続する場合
+    environment:
+      MYSQL_ROOT_PASSWORD: "kadai_db_password" # .env.local と合わせる
+      MYSQL_DATABASE: "task_app_db"               # .env.local と合わせる
+    volumes:
+      - mysql-data:/var/lib/mysql # データを永続化
+    restart: always
+
+# データを永続化するための名前付きボリューム
+volumes:
+  mysql-data:

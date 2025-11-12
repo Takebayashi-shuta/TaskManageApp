@@ -1,0 +1,60 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+
+// タスクのステータスを定義 (要件: 未完了・進行中・完了)
+enum TaskStatus {
+  PENDING     // 未完了
+  IN_PROGRESS // 進行中
+  DONE        // 完了
+}
+
+// ユーザーモデル (ログイン機能用)
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique // ログイン時のID
+  password  String   // ハッシュ化して保存するパスワード
+  name      String?  // ユーザー名 (任意)
+  createdAt DateTime @default(now())
+
+  // --- このユーザーが作成した/担当するタスクとの関連付け ---
+  // このユーザーが「作成」したタスク一覧
+  createdTasks Task[] @relation("CreatedBy")
+  
+  // このユーザーが「担当」するタスク一覧
+  assignedTasks Task[] @relation("AssignedTo")
+}
+
+// タスクモデル
+model Task {
+  id          Int      @id @default(autoincrement())
+  
+  // --- タスクの基本情報 (要件) ---
+  title       String       // タイトル
+  description String?      // 説明 (任意入力のため '?' をつける)
+  dueDate     DateTime?    // 期限 (任意入力のため '?' をつける)
+  status      TaskStatus @default(PENDING) // TaskStatus enum を使用
+  
+  // --- 管理用の情報 ---
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt // 編集時に自動更新
+
+  // --- どのユーザーに関連付いているか (リレーション) ---
+  
+  // タスクの「作成者」 (必須)
+  authorId    Int
+  author      User     @relation("CreatedBy", fields: [authorId], references: [id])
+
+  // タスクの「担当者」 (任意入力のため '?' をつける)
+  assigneeId  Int?
+  assignee    User?    @relation("AssignedTo", fields: [assigneeId], references: [id])
+}

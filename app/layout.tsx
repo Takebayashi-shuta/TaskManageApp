@@ -18,16 +18,17 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({
-  children,
-}: Readonly<{
+children,
+  auth, // 1. @auth スロットを受け取る
+}: {
   children: React.ReactNode;
-}>) {
+  auth: React.ReactNode; // 2. 型定義を追加
+}) {
   return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        {children}
+    <html lang="ja">
+      <body>
+        {children} {/* <-- これが通常のページ (page.tsx) */}
+        {auth}     {/* <-- 3. モーダル用のスロットをここに配置 */}
       </body>
     </html>
   );
